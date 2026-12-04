@@ -1,0 +1,5 @@
+.chapter-note { max-width: 385px; margin-bottom: 13px; padding: 10px 13px; border-left: 2px solid #d9ab87; border-radius: 0 5px 5px 0; background: #20282bd9; }
+.chapter-note strong { display:block; margin-bottom: 3px; font-size: 13px; color: #ffe2c8; }
+.chapter-note p { color: #fff7ec; }
+@media(max-width:550px) { .chapter-note { max-width: min(100%,350px); margin-bottom: 9px; } }
+@media(max-height:480px) { .chapter-note { max-width: min(100%,410px); } footer { padding-top: 12px; } }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Москва в дни эвакуации · 3D</title>
+<link rel="stylesheet" href="../parade/scene.css">
+<script type="importmap">{"imports":{"three":"../parade/vendor/build/three.module.js"}}</script>
+</head>
+<body>
+<main>
+  <div class="stage" id="stage" tabindex="0" aria-label="3D-сцена московской улицы. Колесо мыши, свайпы вверх и вниз или клавиши со стрелками.">
+    <img class="poster" src="../../photos/barricade.jpg" alt="">
+    <p class="status" role="status" id="status">Загружаем московскую улицу…</p>
+  </div>
+  <a id="mapBack" class="map-back" href="../../">К карте</a>
+  <header>
+    <p>Москва · октябрь 1941</p>
+    <h1>Москва в дни эвакуации</h1>
+    <p class="credit">Реконструкция московской улицы по мотивам <a href="https://www.prlib.ru/item/1366956" target="_blank" rel="noopener noreferrer">архивного снимка</a></p>
+  </header>
+  <footer>
+    <div class="route-controls">
+      <button id="previous" type="button" aria-label="Камера назад" disabled>Назад</button>
+      <input id="route" type="range" min="0" max="1000" step="1" value="0" aria-label="Положение камеры на маршруте" disabled>
+      <button id="next" type="button" aria-label="Камера вперёд" disabled>Вперёд</button>
+    </div>
+    <p>Прокрутите колесо или свайпните вверх, чтобы двигаться вперёд, и вниз, чтобы вернуться.</p>
+  </footer>
+</main>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

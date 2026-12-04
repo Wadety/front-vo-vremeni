@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f4f2">
+<meta name="description" content="Города, принявшие удар: Волоколамск, Дмитров, Клин, Истра, Можайск, Наро-Фоминск, Серпухов и Тула. Интерактивная карта Московской битвы.">
+<title>Фронт во времени · Московская битва</title>
+<script>document.documentElement.dataset.device=(navigator.userAgentData?.mobile||/Android.*Mobile|iPhone|iPod|Windows Phone/i.test(navigator.userAgent)||(matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<=600))?'phone':'desktop';</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="atlas-interface.css">
+</head>
+<body>
+<main id="app">
+<div id="map" role="application" aria-label="Карта Московской битвы. Перемещайте карту мышью или пальцами. Клавиши плюс и минус изменяют масштаб." tabindex="0">
+<svg id="atlas" xmlns="http://www.w3.org/2000/svg" aria-label="Географическая схема боевых действий">
+<defs>
+<pattern id="grid" width="140" height="140" patternUnits="userSpaceOnUse"><path d="M 140 0 L 0 0 0 140" fill="none" stroke="var(--atlas-route)" stroke-opacity=".14" stroke-width=".8"/></pattern>
+<pattern id="hatch" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="11" stroke="var(--blue)" stroke-width=".65" opacity=".16"/></pattern>
+<pattern id="battleHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="2" opacity=".38"/></pattern>
+<linearGradient id="splitCity"><stop offset="49.9%" stop-color="var(--blue)"/><stop offset="50%" stop-color="var(--red)"/></linearGradient>
+<marker id="arrowRed" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto"><path d="M2 2L10 6L2 10" fill="none" stroke="var(--red)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrowBlue" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto"><path d="M2 2L10 6L2 10" fill="none" stroke="var(--blue)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<filter id="dissolve"><feTurbulence type="fractalNoise" baseFrequency=".027" numOctaves="2" seed="11" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="13" xChannelSelector="R" yChannelSelector="G"/></filter>
+<marker id="studyArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L9 5L0 10Z" fill="var(--study-ink)"/></marker>
+<clipPath id="sovietControl"><path id="sovietControlPath" d="M0 0H3640V4900H0Z"/></clipPath>
+</defs>
+<g id="world"><rect width="3640" height="4900" class="map-ground" fill="var(--atlas-ground)"/><rect width="3640" height="4900" fill="url(#grid)"/><g id="territories"></g><g id="eventRegions"></g><g id="rivers"></g><g id="routes"></g><g id="geolabels"></g><g id="military"></g><g id="cities"></g><g id="selection"></g></g>
+<g id="labelLeaders" aria-hidden="true"></g><g id="mapLabels"></g><g id="annotations"></g>
+</svg>
+</div>
+<div class="map-heading" aria-hidden="true"><div class="eyebrow">Исторический атлас / 1941-1942</div><h1>Битва<br>за Москву</h1><p>Города, принявшие удар</p><span class="heading-rule"></span></div>
+<div class="north" aria-hidden="true"><span>С</span><svg width="21" height="48" viewBox="0 0 21 48"><path d="M10.5 4 L3 30 L10.5 25 L18 30Z" fill="var(--atlas-ink)"/><path d="M10.5 4V44" stroke="var(--atlas-ink)"/></svg></div>
+<div class="map-note" id="mapNote">Обобщённая схема боевых действий</div>
+<div id="annotationControls" hidden><span></span><button type="button">Отмена</button></div>
+<section id="console" aria-label="Хронология и управление картой" data-state="1">
+<div class="console-top">
+<div class="identity"><span class="brand-mark"><i></i><i></i><i></i></span><div><strong>Фронт во времени</strong><span>Московская битва · 1941-1942</span></div></div>
+<div class="tools">
+  <button id="closeInfo" class="icon-button console-close" type="button" title="Закрыть панель" aria-label="Закрыть панель" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+  <button id="closeTimeline" class="icon-button console-close" type="button" title="К карте Москвы" aria-label="К карте Москвы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z M9 4v13.5m6-11V20"/><circle cx="12" cy="11" r="1.25"/></svg></button>
+</div>
+</div>
+<div id="panelWrap" class="panel-wrap"><div id="panel" class="panel" inert aria-hidden="true"></div></div>
+<div class="date-row">
+<div class="date-block"><span id="period" class="period">Пролог · Перед битвой за Москву</span><div class="date-title"><time id="date" datetime="1941-06-22">22 июня <span>1941</span></time></div></div>
+<div class="transport"><button id="prev" class="icon-button" aria-label="Предыдущая дата с событием" title="Предыдущая дата"><svg viewBox="0 0 24 24"><path d="M7 6v12m11-12-8 6 8 6Z"/></svg></button><button id="play" class="play-button" aria-label="Начать воспроизведение" title="Воспроизвести хронологию"><svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6Z"/></svg></button><button id="next" class="icon-button" aria-label="Следующая дата с событием" title="Следующая дата"><svg viewBox="0 0 24 24"><path d="M17 6v12M6 6l8 6-8 6Z"/></svg></button></div>
+</div>
+<div class="timeline-shell"><div class="playhead" aria-hidden="true"><span></span></div><div id="timeline" class="timeline" tabindex="0" role="slider" aria-label="Дата на хронологической ленте" aria-valuemin="0" aria-valuemax="212"><div id="track" class="track"></div></div></div>
+<div class="console-foot"><button id="legendBtn" class="utility-button" title="Условные обозначения и настройки" aria-label="Условные обозначения и настройки" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 18 3a5.5 5.5 0 0 0-7 7l-7.3 7.3a2.1 2.1 0 0 0 3 3L14 13a5.5 5.5 0 0 0 7-7l-3.5 3.5Z"/></svg></button><button id="sourcesBtn" class="utility-button" title="Источники проекта" aria-label="Источники проекта" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/></svg></button><button id="overview" class="overview search-launch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Найти событие, город или дату</button></div>
+</section>
+<button id="restorePanel" class="restore-panel" aria-label="Развернуть хронологию" title="Развернуть хронологию" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></svg></button>
+<div id="toast" class="toast" role="status"></div>
+<div id="loading" class="loading"><div class="brand-mark"><i></i><i></i><i></i></div><span>Открываем исторический атлас</span></div>
+<section id="chapterOverlay" class="chapter-overlay" aria-modal="true" role="dialog" aria-label="Вступление к прологу" inert aria-hidden="true">
+<div class="chapter-top"><span>Фронт во времени</span><span>1941-1942</span></div>
+<div class="chapter-content"><span class="chapter-kicker">Города, принявшие удар</span><h2 id="chapterTitle"><span id="chapterLetters" aria-hidden="true"></span><i class="typing-caret" aria-hidden="true"></i></h2><p id="chapterSubtitle"></p><span id="chapterDates" class="chapter-dates"></span></div>
+<button id="skipChapter" class="chapter-skip">К карте <span aria-hidden="true">Esc</span></button>
+</section>
+<noscript>Для работы интерактивной карты нужен JavaScript. <a href="chronology.md">Открыть полную хронологию</a>.</noscript>
+</main>
+<dialog id="eventDossier" class="dossier-dialog" aria-labelledby="dossierTitle"></dialog>
+<dialog id="studyDialog" class="dossier-dialog" aria-labelledby="studyTitle"></dialog>
+<dialog id="stickerDialog" class="dossier-dialog" aria-labelledby="stickerTitle">
+  <header class="dossier-bar"><span id="stickerTitle">Создать стикер</span><button class="dossier-close" aria-label="Закрыть">×</button></header>
+  <form class="study-form"><label>Текст стикера<input required maxlength="80" autofocus></label><button type="submit" class="study-primary">Выбрать место на карте</button></form>
+</dialog>
+<dialog id="deleteEventDialog" class="dossier-dialog" aria-labelledby="deleteEventTitle">
+  <form class="study-form">
+    <h2 id="deleteEventTitle">Вы точно уверены в удалении события?</h2>
+    <p data-event-to-delete></p>
+    <p class="study-error" role="alert" hidden></p>
+    <div class="study-actions">
+      <button type="button" data-cancel-delete autofocus>Нет</button>
+      <button type="submit" class="event-delete-confirm">Да, удалить</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="eventScene" class="scene-dialog" aria-labelledby="eventSceneTitle">
+  <span id="eventSceneTitle" hidden>3D-сцена парада</span>
+  <div class="scene-frame"></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

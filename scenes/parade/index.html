@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Парад на Красной площади · 3D</title>
+<link rel="stylesheet" href="./scene.css">
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.js"}}</script>
+</head>
+<body>
+<main>
+  <div class="stage" id="stage" tabindex="0" aria-label="3D-сцена парада. Колесо мыши, свайпы вверх и вниз или клавиши со стрелками.">
+    <img class="poster" src="../../photos/parade.jpg" alt="Архивная фотография повозок на Красной площади">
+    <p class="status" role="status" id="status">Загружаем Красную площадь…</p>
+  </div>
+  <a id="mapBack" class="map-back" href="../../">К карте</a>
+  <header>
+    <p>Москва · 7 ноября 1941</p>
+    <h1>Парад на Красной площади</h1>
+    <p class="credit">Приблизительная реконструкция по <a href="https://commons.wikimedia.org/wiki/File:RIAN_archive_669659_Soviet_troops_head_to_front_lines_after_1941_Red_Square_parade.jpg" target="_blank" rel="noopener noreferrer">фотографии Анатолия Гаранина</a> и <a href="https://www.prlib.ru/item/1428506" target="_blank" rel="noopener noreferrer">архивной кинохронике</a></p>
+  </header>
+  <footer>
+    <div class="route-controls">
+      <button id="previous" type="button" aria-label="Камера назад" disabled>Назад</button>
+      <input id="route" type="range" min="0" max="1000" step="1" value="0" aria-label="Положение камеры на маршруте" disabled>
+      <button id="next" type="button" aria-label="Камера вперёд" disabled>Вперёд</button>
+    </div>
+    <p>Колесо мыши или свайп вверх — вперёд, вниз — назад.</p>
+  </footer>
+</main>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

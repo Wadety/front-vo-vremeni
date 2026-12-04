@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Под Вязьмой, октябрь 1941 года · 3D</title>
+<link rel="stylesheet" href="../parade/scene.css">
+<link rel="stylesheet" href="./scene.css">
+<script type="importmap">{"imports":{"three":"../parade/vendor/build/three.module.js"}}</script>
+</head>
+<body>
+<main>
+  <div class="stage" id="stage" tabindex="0" aria-label="3D-сцена окрестностей Вязьмы. Колесо мыши, свайпы вверх и вниз или клавиши со стрелками.">
+    <img class="poster" src="../../photos/vyazma.jpg" alt="">
+    <p class="status" role="status" id="status">Загружаем лесной привал…</p>
+  </div>
+  <a id="mapBack" class="map-back" href="../../">К карте</a>
+  <header>
+    <p>Начало операции «Тайфун»</p>
+    <h1>Под Вязьмой, октябрь 1941 года</h1>
+    <p class="credit">Реконструкция по <a href="https://commons.wikimedia.org/wiki/File:Niemieccy_%C5%BCo%C5%82nierze_podczas_posi%C5%82ku_w_przerwie_walk_pod_Wia%C5%BAm%C4%85_%282-953%29.jpg" target="_blank" rel="noopener noreferrer">снимку Моссдорфа</a>. <a class="photo-link" href="../../photos/vyazma.jpg" target="_blank" rel="noopener noreferrer">Сравнить с фото</a></p>
+  </header>
+  <footer>
+    <div class="chapter-note"><strong id="checkpointDate"></strong><p id="checkpointText"></p></div>
+    <div class="route-controls">
+      <button id="previous" type="button" aria-label="Камера назад" disabled>Назад</button>
+      <input id="route" type="range" min="0" max="1000" step="1" value="0" aria-label="Положение камеры на маршруте" disabled>
+      <button id="next" type="button" aria-label="Камера вперёд" disabled>Вперёд</button>
+    </div>
+    <p>Прокрутите колесо или свайпните вверх, чтобы двигаться вперёд, и вниз, чтобы вернуться.</p>
+  </footer>
+</main>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

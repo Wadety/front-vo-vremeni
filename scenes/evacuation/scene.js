@@ -6,7 +6,7 @@ import { buildStreet } from './street.js';
 import { overcastSky } from '../surfaces.js';
 import { driftingSnow } from '../parade/square.js';
 import { addWinterStreet } from './winter.js';
-import { trackCenter, railHalfGauge, railTop, wheelRunningHeight, axleHalfSpacing } from './tracks.js';
+import { trackCenter, railHalfGauge, tramRideHeight, axleHalfSpacing } from './tracks.js';
 
 const stage = document.querySelector('#stage');
 const status = document.querySelector('#status');
@@ -63,7 +63,7 @@ async function start() {
   const models = await loadModels(new URL('./models/',import.meta.url),placements.map(([name])=>name));
   for (const [index,model] of models.entries()) {
     const [,x,z,yaw]=placements[index];
-    model.position.set(x,placements[index][0]==='tram' ? railTop-wheelRunningHeight : 0,z);
+    model.position.set(x,placements[index][0]==='tram' ? tramRideHeight : 0,z);
     model.rotation.y=yaw;
     scene.add(model);
     street.push(new T.Box3().setFromObject(model).expandByScalar(.50));
@@ -77,7 +77,7 @@ async function start() {
   const wheelShadows=[];
   for(const offset of [-axleHalfSpacing,axleHalfSpacing]){
     for(const z of [trackCenter-railHalfGauge,trackCenter+railHalfGauge]){
-      wheelShadows.push({offset,shadow:wheelContact(streetcar.start+offset,z,.98,.55)});
+      wheelShadows.push({offset,shadow:wheelContact(streetcar.start+offset,z,.68,.44)});
     }
   }
   contact(2.45,.98,4.35,3.8);

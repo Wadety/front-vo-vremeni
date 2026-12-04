@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { paving, plaster } from '../surfaces.js';
-import { trackCenter, railHalfGauge, railTop } from './tracks.js';
+import { trackCenter, railHalfGauge, railHeadWidth, railTop } from './tracks.js';
 
 // The models face along X. The tracks run behind the figures at Z = -3.28.
 export function buildStreet(scene) {
@@ -153,8 +153,8 @@ export function buildStreet(scene) {
   }
 
   for (const z of [trackCenter-railHalfGauge,trackCenter+railHalfGauge]) {
-    box(0,.004,z,112,.051,.157,base);
-    box(0,railTop-.012,z,112,.024,.062,rail);
+    box(0,-.007,z,112,.034,.157,base);
+    box(0,railTop-.012,z,112,.024,railHeadWidth,rail);
   }
   for (let x=-50;x<=50;x+=12.5) {
     const z = -7.35;

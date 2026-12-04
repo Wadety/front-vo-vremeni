@@ -42,7 +42,7 @@ export function createArticles({escape, longDate, renderPhoto, renderSources, ph
       return '<figure class="evidence-media"><strong>'+text(item.title)+'</strong>'+stack+notes+translation+caption+'</figure>';
     }
     if(item.type==='photo')return `<figure class="evidence-media"><a href="${text(item.record)}" target="_blank" rel="noopener noreferrer">${image}</a><figcaption><strong>${text(item.title)}</strong></figcaption>${caption}</figure>`;
-    if(item.type==='film')return `<figure class="evidence-media"><strong>${text(item.title)}</strong><figcaption>${text(item.caption)} ${link(item.record,'Смотреть фильм в киноархиве')}</figcaption></figure>`;
+    if(item.type==='film'||item.type==='audio-record')return `<figure class="evidence-media"><strong>${text(item.title)}</strong><figcaption>${text(item.caption)} ${link(item.record,item.linkLabel||'Смотреть фильм в киноархиве')}</figcaption></figure>`;
     const player=item.type==='video'?'<video controls playsinline preload="none"':'<audio controls preload="none"';
     const transcript = item.transcript?.length ? '<div class="evidence-notes"><h4>Сокращённая речь</h4>'+paragraphs(item.transcript)+'</div>' : '';
     return `<figure class="evidence-media"><strong>${text(item.title)}</strong>${player} src="${text(item.src)}" aria-label="${text(item.title)}"></${item.type}>${transcript}${caption}</figure>`;
@@ -109,10 +109,20 @@ export function createArticles({escape, longDate, renderPhoto, renderSources, ph
   }
 
   function cityArticle(event) {
-    const {date,intro,sections,sources}=event.cityArticle;
+    const {date,intro,sections,sources,media}=event.cityArticle;
+    const body=sections.map(([heading,content,references])=>{
+      const citations=references.map(index=>{
+        const [title,url]=sources[index];
+        return `<a href="${text(url)}" target="_blank" rel="noopener noreferrer">${text(title)}</a>`;
+      }).join(' · ');
+      return `<section><h3>${text(heading)}</h3>${paragraphs(content)}<p class="city-article-references">${citations}</p></section>`;
+    }).join('');
     return {title:event.title,date,intro,label:'Жизнь города',hero:'',
-      body:sections.map(([heading,section])=>`<section><h3>${text(heading)}</h3>${paragraphs([section])}</section>`).join(''),
-      sources:renderSources(sources.map(([title,url])=>({title,url,kind:'История города'})))
+      body:body+'<section><h3>Архивные фото и записи</h3>'+media.map(mediaView).join('')+'</section>',
+      sources:renderSources(distinctSources([
+        ...sources.map(([title,url])=>({title,url,kind:'История города'})),
+        ...media.map(({title,record})=>({title,url:record,kind:'Медиаматериал'}))
+      ]))
     };
   }
 

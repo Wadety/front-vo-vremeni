@@ -14,8 +14,7 @@ applyTheme();
 const phone=document.documentElement.dataset.device==='phone';
 let mobilePoints=null,mobileFrame=0,panelReturn=null;
 const important=e=>study.importance[e.id] ?? (e.kind==='main');
-const sceneBadge='<i class="importance-mark scene-mark" aria-label="Есть 3D-сцена">3D</i>';
-const eventTitle=e=>`<span data-title-id="${e.id}" class="event-name${important(e)?' is-important':''}">${important(e)?'<i class="importance-mark" aria-label="Главное событие">!</i>':''}${eventScenes[e.id]?sceneBadge:''}<span class="event-name-text">${escape(e.title)}</span></span>`;
+const eventTitle=e=>`<span data-title-id="${e.id}" class="event-name${important(e)?' is-important':''}">${important(e)?'<i class="importance-mark" aria-label="Главное событие">!</i>':''}<span class="event-name-text">${escape(e.title)}</span></span>`;
 const $=s=>document.querySelector(s);
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,attrs={},parent)=>{const n=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(parent)parent.append(n);return n;};
@@ -158,7 +157,8 @@ function setDate(d,{align=false,chapterIntro=true}={}){
  $('#prev').disabled=current<=dates[0];$('#next').disabled=current>=dates.at(-1);
  updateCities();drawMilitary();
  if(align)alignTimeline();
- if(panelType==='city'||panelType==='event'&&selected&&(current<selected.start||current>selected.end))closePanel();
+ if(panelType==='city'&&playing)updateCityCard(activeCity);
+ else if(panelType==='city'||panelType==='event'&&selected&&(current<selected.start||current>selected.end))closePanel();
  for(const b of track.querySelectorAll('.event-marker'))b.classList.toggle('selected',b.dataset.date===current);
  if(chapterIntro)queueChapter();else skipPendingChapter();
 }
@@ -218,9 +218,8 @@ function fillTimelineMarker(marker){
  const title=list[0].title.replace('Начало операции «Тайфун» и Вяземское окружение','Операция «Тайфун»')
    .replace('Вход немецких войск в западную часть Наро-Фоминска','Наро-Фоминск: западная часть')
    .replace('Остановка немецкого наступления и начало контрнаступления','Начало контрнаступления');
- button.classList.toggle('has-scene',list.some(event=>eventScenes[event.id]));
  button.innerHTML=(main?'<i class="importance-mark" aria-label="Главное событие">!</i>':'')
-   +(list.some(event=>eventScenes[event.id])?sceneBadge:'')+'<span class="event-name-text">'+escape(title)+'</span>'+(list.length>1?' <b class="marker-count">+'+(list.length-1)+'</b>':'');
+   +'<span class="event-name-text">'+escape(title)+'</span>'+(list.length>1?' <b class="marker-count">+'+(list.length-1)+'</b>':'');
 }
 function updateTimelineRows(){
  const left=timeline.scrollLeft,right=left+timeline.clientWidth;
@@ -450,19 +449,30 @@ function confirmEventDeletion(event,back){
  };
  dialog.showModal();
 }
+function updateCityCard(city){
+ const status=cityStatus(city);
+ const side=status.fill==='var(--red)'?'soviet':status.fill==='var(--blue)'?'german':'';
+ $('#panel .panel-kicker').textContent='Город на карте · '+longDate(current);
+ $('#panel .city-control').textContent=status.text+'.'+(city.modern?' Современное название: '+city.modern+'.':'');
+ for(const selector of ['.city-title','.city-status-row']){
+   const classes=$('#panel '+selector).classList;
+   classes.toggle('city-control-soviet',side==='soviet');
+   classes.toggle('city-control-german',side==='german');
+ }
+ const partition=$('#cityPartition');
+ if(partition)partition.hidden=current<'1941-10-22'||current>='1941-12-26';
+}
 function openCity(c){
  const previous=takePanel();
- reveal();stopPlay();const relevant=events.filter(e=>e.territory.includes(c.name)||e.title.includes(c.name));const active=relevant.filter(e=>e.start<=current&&e.end>=current).at(-1)||relevant.filter(e=>e.start<=current).at(-1)||relevant[0];
- const status=cityStatus(c);
- const side=status.fill==='var(--red)'?'soviet':status.fill==='var(--blue)'?'german':'';
+ reveal();const relevant=events.filter(e=>e.territory.includes(c.name)||e.title.includes(c.name));const active=relevant.filter(e=>e.start<=current&&e.end>=current).at(-1)||relevant.filter(e=>e.start<=current).at(-1)||relevant[0];
  const story=occupationStories[c.name];
- const controlClass=side?' city-control-'+side:'';
- let body=`<p class="note-text city-control${controlClass}">${escape(status.text)}.${c.modern?' Современное название: '+escape(c.modern)+'.':''}</p>`;
- if(story)body+='<button type="button" class="city-story-link'+controlClass+'" id="cityOccupation">Узнать подробнее о жизни города до оккупации и после</button>';
- if(c.name==='Наро-Фоминск'&&current>='1941-10-22'&&current<'1941-12-26')body+='<p class="precision-note">С 22 октября противник удерживал западную часть города. Полное освобождение состоялось 26 декабря 1941 года.</p>';
+ let body='<div class="city-status-row"><p class="note-text city-control"></p>';
+ if(story)body+='<button type="button" class="city-story-link" id="cityOccupation">Узнать подробнее о жизни города до оккупации и после</button>';
+ body+='</div>';
+ if(c.name==='Наро-Фоминск')body+='<p class="precision-note" id="cityPartition" hidden>С 22 октября противник удерживал западную часть города. Полное освобождение состоялось 26 декабря 1941 года.</p>';
  body+=`<div class="event-list">${relevant.slice(0,8).map(e=>`<button data-event="${e.id}"><time>${compactEventDate(e)}</time>${eventTitle(e)}</button>`).join('')}</div>`;
  if(!relevant.length)body+='<p class="note-text">Населённый пункт показан для ориентации на карте.</p>';
- showPanel('city',panelShell('<span class="city-title'+controlClass+'">'+escape(c.name)+'</span>','Город на карте · '+escape(longDate(current)),body),previous);activeCity=c;bindEventButtons();
+ showPanel('city',panelShell('<span class="city-title">'+escape(c.name)+'</span>','Город на карте · '+escape(longDate(current)),body),previous);activeCity=c;updateCityCard(c);bindEventButtons();
  $('#cityOccupation')?.addEventListener('click',()=>openEventDossier({cityArticle:story,title:c.name+' до и после оккупации',territory:c.name}));
 }
 const createButton='<button type="button" data-create-event class="study-primary">Создать своё событие</button>';
@@ -524,7 +534,10 @@ function openSources(tab='about'){
  if(tab==='about'||tab==='toggle'){tab='about';content=`<p class="note-text">В центре проекта города, которые приняли на себя удар противника: Волоколамск, Дмитров, Клин, Истра, Можайск, Наро-Фоминск, Серпухов и Тула. «Фронт во времени» позволяет проследить их судьбу в ходе Московской битвы с 30 сентября 1941 года по 20 апреля 1942 года. В прологе собраны события, которые предшествовали ей. За основу взята предоставленная хронология: 24 основных события, территориальные эпизоды и даты освобождения городов.</p><p class="note-text">Географическая основа использует координаты городов и реки Natural Earth. Замкнутые контуры населённых пунктов получены из OpenStreetMap: 42 географических объекта, включая отдельные участки и внутренние исключения. Это современные справочные контуры; архивная реконструкция городских границ 1941-1942 годов в них не заявляется. Для Красной Поляны доступен только точечный объект, её полигон не выдумывается. Линии фронта, заливки контроля, направления ударов и районы боёв в этой версии нарисованы как авторская обобщённая схема. Они не оцифрованы с архивных карт. Опорная дата схемы указана на поле карты; между ней и выбранным днём ежедневное положение фронта не восстанавливается. Рассеивание обозначает смену схем, а не скорость реального движения войск.</p><p class="note-text">Статусы основных городов взяты из исходной хронологии. Спорные даты сохраняются с пояснениями. Ссылки из её библиотеки приведены отдельно; их наличие не означает, что все документы уже проверены. В материалах событий собраны фотографии, пояснения и ссылки на источники. Современные фотографии и снимки соседних эпизодов отмечены в подписях.</p><div class="event-links"><a class="source-link" href="chronology.md" download>Скачать исходную хронологию</a><a class="source-link" href="https://www.prlib.ru/node/400106" target="_blank" rel="noopener noreferrer">Карта Московской битвы, 1981</a><a class="source-link" href="city-boundaries.geojson" download>Контуры городов (GeoJSON, ODbL)</a><a class="source-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><a class="source-link" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener noreferrer">Геоданные Natural Earth</a></div>`;}
  else if(tab==='operations'){content=`<p class="note-text">Операции перекрываются по времени. Январское общее наступление является внутренней фазой второго периода.</p><div class="source-list">${data.operations.map(o=>`<div class="source-entry">${escape(o.title)}<span>${escape(o.dates)} · ${escape(o.territory)}</span></div>`).join('')}</div>`;}
  else{const storySources=Object.values(cityStories).flatMap(story=>story.sources);
- const occupationSources=Object.values(occupationStories).flatMap(story=>story.sources.map(([title,url])=>({title,url,kind:'История города'})));
+ const occupationSources=Object.values(occupationStories).flatMap(story=>[
+   ...story.sources.map(([title,url])=>({title,url,kind:'История города'})),
+   ...story.media.map(({title,record})=>({title,url:record,kind:'Медиаматериал'}))
+ ]);
  const eventSources=data.events.filter(event=>event.dossier.research).flatMap(event=>event.dossier.sources);
  const sourceEntries=[...storySources,...occupationSources,...eventSources].map(source=>({id:'S',...source}));
  const items=distinctSources([...data.catalogue,...researchSources,...sourceEntries]).filter(s=>s.id.startsWith(tab==='maps'?'M':'S'));content=`<div class="source-list">${items.map(s=>`<div class="source-entry"><a href="${escape(s.url)}" target="_blank" rel="noopener noreferrer">${escape(s.title)}</a><span>${escape(s.description)}</span></div>`).join('')}</div>`+catalogueFiles(events,tab);}
@@ -580,11 +593,11 @@ function wireInteractions(){
  annotations=wireAnnotations({map,atlas,el,announce,flush:()=>{closePanel();hideInterface();},stop:stopPlay,
    point:event=>[(event.clientX-camera.x)/camera.z,(event.clientY-camera.y)/camera.z]});
  map.addEventListener('selectstart',e=>e.preventDefault());timeline.addEventListener('selectstart',e=>e.preventDefault());map.addEventListener('dragstart',e=>e.preventDefault());
- map.addEventListener('pointerdown',e=>{if(e.button&&e.pointerType==='mouse')return;e.preventDefault();window.getSelection()?.removeAllRanges();stopPlay();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});map.setPointerCapture(e.pointerId);const values=[...pointers.values()];gesture={camera:{...camera},points:values.map(p=>({...p})),moved:false};hideInterface();});
+ map.addEventListener('pointerdown',e=>{if(e.button&&e.pointerType==='mouse')return;e.preventDefault();window.getSelection()?.removeAllRanges();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});map.setPointerCapture(e.pointerId);const values=[...pointers.values()];gesture={camera:{...camera},points:values.map(p=>({...p})),moved:false};hideInterface();});
  map.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)||!gesture)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const p=[...pointers.values()],g=gesture;if(p.length===1&&g.points.length===1){const dx=p[0].x-g.points[0].x,dy=p[0].y-g.points[0].y;camera.x=g.camera.x+dx;camera.y=g.camera.y+dy;if(Math.hypot(dx,dy)>5)g.moved=true;}else if(p.length>=2&&g.points.length>=2){const d0=Math.hypot(g.points[0].x-g.points[1].x,g.points[0].y-g.points[1].y),d1=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);const ox=(g.points[0].x+g.points[1].x)/2,oy=(g.points[0].y+g.points[1].y)/2,nx=(p[0].x+p[1].x)/2,ny=(p[0].y+p[1].y)/2;camera.z=limitZoom(g.camera.z*(d0>0?d1/d0:1),{width:innerWidth,height:innerHeight});camera.x=nx-(ox-g.camera.x)*camera.z/g.camera.z;camera.y=ny-(oy-g.camera.y)*camera.z/g.camera.z;g.moved=true;}updateCamera();if(g.moved){g.camera={...camera};g.points=p.map(point=>({...point}));}});
  const endPointer=e=>{if(!pointers.has(e.pointerId))return;const wasMoved=gesture?.moved;const point=pointers.get(e.pointerId);pointers.delete(e.pointerId);if(wasMoved)ignoreClickUntil=Date.now()+350;if(pointers.size){gesture={camera:{...camera},points:[...pointers.values()].map(p=>({...p})),moved:false};}else{gesture=null;if(!wasMoved&&point){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.city,.city-label');if(hit){const c=cities.find(c=>c.name===hit.dataset.city);if(c){ignoreClickUntil=Date.now()+350;openCity(c);}}}}};
  map.addEventListener('pointerup',endPointer);map.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);gesture=null;});map.addEventListener('lostpointercapture',e=>{if(pointers.has(e.pointerId)){pointers.delete(e.pointerId);gesture=null;}});
- map.addEventListener('wheel',e=>{e.preventDefault();stopPlay();hideInterface();zoomAt(Math.exp(-e.deltaY*.0014),e.clientX,e.clientY);},{passive:false});
+ map.addEventListener('wheel',e=>{e.preventDefault();hideInterface();zoomAt(Math.exp(-e.deltaY*.0014),e.clientX,e.clientY);},{passive:false});
  map.addEventListener('dblclick',e=>{zoomAt(1.4,e.clientX,e.clientY);hideInterface();});
  map.addEventListener('keydown',e=>{const changes={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]};if(changes[e.key]){e.preventDefault();camera.x+=changes[e.key][0];camera.y+=changes[e.key][1];clampCamera();updateCamera();hideInterface();}if(['+','=','-','_'].includes(e.key)){e.preventDefault();zoomAt(e.key==='-'||e.key==='_'?1/1.2:1.2);hideInterface();}});
  timeline.addEventListener('scroll',()=>{updateTimelineRows();if(programmatic)return;cancelAnimationFrame(scrollFrame);scrollFrame=requestAnimationFrame(()=>{const day=Math.round(timeline.scrollLeft/PX);const d=iso(START+day*DAY);if(d!==current){stopPlay();setDate(d);}clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{programmatic=true;timeline.scrollTo({left:Math.round(timeline.scrollLeft/PX)*PX,behavior:reduced?'instant':'smooth'});setTimeout(()=>programmatic=false,350);},140);});});

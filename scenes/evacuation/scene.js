@@ -6,7 +6,7 @@ import { buildStreet } from './street.js';
 import { overcastSky } from '../surfaces.js';
 import { driftingSnow } from '../parade/square.js';
 import { addWinterStreet } from './winter.js';
-import { trackCenter, railHalfGauge, tramRideHeight, axleHalfSpacing } from './tracks.js';
+import { trackCenter, railHalfGauge, railHeadWidth, railTop, tramRideHeight, axleHalfSpacing } from './tracks.js';
 
 const stage = document.querySelector('#stage');
 const status = document.querySelector('#status');
@@ -22,22 +22,22 @@ const gaze = new T.CatmullRomCurve3([
   [1.8,1.60,-.42], [2.15,1.62,-.76]
 ].map(point=>new T.Vector3(...point)));
 
-function lowerTramBody(tram) {
+function fitTramToRails(tram) {
   tram.traverse(mesh=>{
     if(!mesh.isMesh)return;
     const geometry=mesh.geometry;
     const vertices=geometry.attributes.position;
     for(let i=0;i<vertices.count;i++){
       const height=vertices.getY(i);
-      // Keep the wheel treads at rail height and the collector on the wire.
+      // Preserve the roof-to-wire junction while seating the wheel profiles on the rail heads.
       const body=T.MathUtils.smoothstep(height,.36,.95);
       const belowWire=1-T.MathUtils.smoothstep(height,3.32,4.32);
-      vertices.setY(i,height-.30*body*belowWire);
+      const tread=1-T.MathUtils.smoothstep(height,.05,.22);
+      vertices.setY(i,height-.30*body*belowWire-.024*tread);
     }
     vertices.needsUpdate=true;
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
-    mesh.castShadow=false;
   });
 }
 
@@ -80,7 +80,7 @@ async function start() {
     ['sentry',-.53,1.13,-.50],['car',2.45,.98,.89],['tram',.27,trackCenter,-Math.PI/2]
   ];
   const models = await loadModels(new URL('./models/',import.meta.url),placements.map(([name])=>name));
-  lowerTramBody(models[4]);
+  fitTramToRails(models[4]);
   for (const [index,model] of models.entries()) {
     const [,x,z,yaw]=placements[index];
     model.position.set(x,placements[index][0]==='tram' ? tramRideHeight : 0,z);
@@ -98,7 +98,10 @@ async function start() {
   const wheelShadows=[];
   for(const offset of [-axleHalfSpacing,axleHalfSpacing]){
     for(const z of [trackCenter-railHalfGauge,trackCenter+railHalfGauge]){
-      wheelShadows.push({offset,shadow:wheelContact(streetcar.start+offset,z,.68,.44)});
+      const ground=wheelContact(streetcar.start+offset,z,.68,.44);
+      const rail=wheelContact(streetcar.start+offset,z,.38,railHeadWidth);
+      rail.position.y=railTop+.001;
+      wheelShadows.push({offset,ground,rail});
     }
   }
   contact(2.45,.98,4.35,3.8);
@@ -122,7 +125,7 @@ async function start() {
   wireControls(stage);
   let previousTime = 0, snowTime = 0, progress = 0, lastFrame = -1;
   const aim = new T.Vector3();
-  renderer.shadowMap.needsUpdate = true;
+  let lastShadowX=Infinity;
   renderer.setAnimationLoop(now=>{
     const dt = Math.min(.045,(now-(previousTime||now))/1000);
     previousTime = now;
@@ -139,7 +142,11 @@ async function start() {
     }
     streetcar.group.position.x = streetcar.start - (reducedMotion.matches ? 0 : progress*8.15);
     tramShadow.position.x = underbodyShadow.position.x = streetcar.group.position.x;
-    for(const {offset,shadow} of wheelShadows)shadow.position.x=streetcar.group.position.x+offset;
+    for(const {offset,ground,rail} of wheelShadows)ground.position.x=rail.position.x=streetcar.group.position.x+offset;
+    if(Math.abs(streetcar.group.position.x-lastShadowX)>.12){
+      renderer.shadowMap.needsUpdate=true;
+      lastShadowX=streetcar.group.position.x;
+    }
     renderer.render(scene,camera);
     needsFrame = false;
     lastFrame = progress;

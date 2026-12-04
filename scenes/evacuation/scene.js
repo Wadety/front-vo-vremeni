@@ -22,6 +22,25 @@ const gaze = new T.CatmullRomCurve3([
   [1.8,1.60,-.42], [2.15,1.62,-.76]
 ].map(point=>new T.Vector3(...point)));
 
+function lowerTramBody(tram) {
+  tram.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const geometry=mesh.geometry;
+    const vertices=geometry.attributes.position;
+    for(let i=0;i<vertices.count;i++){
+      const height=vertices.getY(i);
+      // Keep the wheel treads at rail height and the collector on the wire.
+      const body=T.MathUtils.smoothstep(height,.36,.95);
+      const belowWire=1-T.MathUtils.smoothstep(height,3.32,4.32);
+      vertices.setY(i,height-.30*body*belowWire);
+    }
+    vertices.needsUpdate=true;
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    mesh.castShadow=false;
+  });
+}
+
 async function start() {
   const renderer = new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(1.4,devicePixelRatio));
@@ -61,6 +80,7 @@ async function start() {
     ['sentry',-.53,1.13,-.50],['car',2.45,.98,.89],['tram',.27,trackCenter,-Math.PI/2]
   ];
   const models = await loadModels(new URL('./models/',import.meta.url),placements.map(([name])=>name));
+  lowerTramBody(models[4]);
   for (const [index,model] of models.entries()) {
     const [,x,z,yaw]=placements[index];
     model.position.set(x,placements[index][0]==='tram' ? tramRideHeight : 0,z);
@@ -70,9 +90,10 @@ async function start() {
   }
   const people=models.slice(0,3);
   const streetcar={group:models[4],start:placements[4][1]};
-  streetcar.group.traverse(object=>{if(object.isMesh)object.castShadow=false;});
   const contact=contactShadowFactory(scene,.58);
-  const tramShadow=contact(streetcar.start,trackCenter,11.1,3.8);
+  const tramShadow=contactShadowFactory(scene,.88)(streetcar.start,trackCenter,12.7,4.05);
+  const underbodyShadow=contactShadowFactory(scene,.74)(streetcar.start,trackCenter,11.4,2.7);
+  underbodyShadow.position.y+=.001;
   const wheelContact=contactShadowFactory(scene,.86);
   const wheelShadows=[];
   for(const offset of [-axleHalfSpacing,axleHalfSpacing]){
@@ -117,7 +138,7 @@ async function start() {
       updateSnow(snowTime,dt);
     }
     streetcar.group.position.x = streetcar.start - (reducedMotion.matches ? 0 : progress*8.15);
-    tramShadow.position.x = streetcar.group.position.x;
+    tramShadow.position.x = underbodyShadow.position.x = streetcar.group.position.x;
     for(const {offset,shadow} of wheelShadows)shadow.position.x=streetcar.group.position.x+offset;
     renderer.render(scene,camera);
     needsFrame = false;

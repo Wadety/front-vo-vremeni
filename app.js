@@ -348,7 +348,7 @@ function openEventDossier(event) {
 }
 const eventScenes = {
   'event-3': {url:'scenes/vyazma/index.html',title:'Под Вязьмой, октябрь 1941 года · 3D'},
-  'event-12': {url:'scenes/evacuation/index.html',title:'Москва в дни эвакуации · 3D'},
+  'event-12': {url:'scenes/evacuation/index.html?v=tram-body-2',title:'Москва в дни эвакуации · 3D'},
   'event-14': {url:'scenes/parade/index.html',title:'Парад на Красной площади · 3D'}
 };
 

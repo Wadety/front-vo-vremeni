@@ -347,7 +347,7 @@ function openEventDossier(event) {
  dialog.scrollTop=0;
 }
 const eventScenes = {
-  'event-3': {url:'scenes/vyazma/index.html',title:'Под Вязьмой, октябрь 1941 года · 3D'},
+  'event-3': {url:'scenes/vyazma/index.html?v=vyazma-autumn',title:'Под Вязьмой, октябрь 1941 года · 3D'},
   'event-12': {url:'scenes/evacuation/index.html?v=tram-wheelsets-4',title:'Москва в дни эвакуации · 3D'},
   'event-14': {url:'scenes/parade/index.html',title:'Парад на Красной площади · 3D'}
 };

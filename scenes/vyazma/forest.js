@@ -43,9 +43,9 @@ export function plantForest(scene,trees,mobile) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=512;
   const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#775f40';
+  ctx.fillStyle='#645642';
   ctx.fillRect(0,0,512,512);
-  const litter=['#a28653','#9c7a45','#837146','#604b36','#504632','#39372b'];
+  const litter=['#a17a4c','#885d39','#7a6846','#60513e','#504632','#39372b'];
   for(let i=0;i<23500;i++){
     const x=random()*512,y=random()*512, scale=1+random()*4;
     ctx.fillStyle=litter[i%litter.length];
@@ -62,9 +62,46 @@ export function plantForest(scene,trees,mobile) {
   texture.wrapS=texture.wrapT=T.RepeatWrapping;
   texture.repeat.set(28,28);
   texture.anisotropy=8;
-  const floor=new T.Mesh(new T.PlaneGeometry(90,90).rotateX(-Math.PI/2),
-    new T.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.042,roughness:.98}));
+  const ground=new T.PlaneGeometry(90,90,90,90).rotateX(-Math.PI/2);
+  const points=ground.attributes.position;
+  const tones=new Float32Array(points.count*3);
+  const shade=new T.Color();
+  for(let i=0;i<points.count;i++){
+    const x=points.getX(i), z=points.getZ(i)-12;
+    const patch=Math.sin(x*.72+z*.31)*Math.cos(z*.92)+.48*Math.sin(x*1.53-z*1.2);
+    shade.setRGB(.78+patch*.094,.79+patch*.104,.72+patch*.12);
+    tones.set([shade.r,shade.g,shade.b],i*3);
+  }
+  ground.setAttribute('color',new T.BufferAttribute(tones,3));
+  const floor=new T.Mesh(ground,
+    new T.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.035,roughness:.92,vertexColors:true}));
   floor.position.set(0,-.013,-12);
   floor.receiveShadow=true;
   scene.add(floor);
+
+  const tuft=new T.BufferGeometry();
+  const blades=[];
+  for(let blade=0;blade<5;blade++){
+    const angle=blade*2.399, x=Math.cos(angle), z=Math.sin(angle);
+    const height=.15+random()*.23;
+    blades.push(-z*.018,0,x*.018,z*.018,0,-x*.018,x*.1,height,z*.1);
+  }
+  tuft.setAttribute('position',new T.Float32BufferAttribute(blades,3));
+  tuft.computeVertexNormals();
+  const count=mobile?410:790;
+  const grass=new T.InstancedMesh(tuft,new T.MeshStandardMaterial({side:T.DoubleSide,roughness:1}),count);
+  const colors=[new T.Color(0x54583b),new T.Color(0x68603c),new T.Color(0x7d6943),new T.Color(0x454c39)];
+  for(let i=0;i<count;i++){
+    const x=(random()-.5)*34, z=5.5-random()*25;
+    const edge=Math.abs(x)>3.5||z<-3.2;
+    const scale=(edge?.85:.33)*(.52+random()*.88);
+    stamp.position.set(x,-.011,z);
+    stamp.rotation.set(0,random()*Math.PI*2,0);
+    stamp.scale.setScalar(scale);
+    stamp.updateMatrix();
+    grass.setMatrixAt(i,stamp.matrix);
+    grass.setColorAt(i,colors[i%colors.length]);
+  }
+  grass.receiveShadow=true;
+  scene.add(grass);
 }

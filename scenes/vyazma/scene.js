@@ -2,7 +2,7 @@ import * as T from 'three';
 import { wireControls, wireMapBack, travel } from '../controls.js';
 import { overcastSky } from '../surfaces.js';
 import { loadModels } from '../models.js';
-import { plantForest } from './forest.js';
+import { plantForest } from './forest.js?v=vyazma-autumn';
 
 const stage=document.querySelector('#stage');
 const status=document.querySelector('#status');
@@ -28,7 +28,7 @@ function fallingLeaves(scene){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=32;
   const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#a67a4d';
+  ctx.fillStyle='#9e6d3e';
   ctx.beginPath();
   ctx.ellipse(16,16,11,6,-.55,0,Math.PI*2);
   ctx.fill();
@@ -43,10 +43,44 @@ function fallingLeaves(scene){
     for(let i=0;i<count;i++){
       positions[i*3]+=(.32+.32*Math.sin(time*2+i))*dt;
       positions[i*3+1]-=rates[i]*dt;
+      positions[i*3+2]+=.16*Math.sin(time*1.9+i*.7)*dt;
       if(positions[i*3]>12)positions[i*3]-=24;
       if(positions[i*3+1]<.1)positions[i*3+1]+=5.2;
     }
     geometry.attributes.position.needsUpdate=true;
+  };
+}
+
+function lowMist(scene){
+  const canvas=document.createElement('canvas');
+  canvas.width=128;
+  canvas.height=64;
+  const ctx=canvas.getContext('2d');
+  const fade=ctx.createRadialGradient(64,32,1,64,32,31);
+  fade.addColorStop(0,'rgba(255,255,255,.82)');
+  fade.addColorStop(.55,'rgba(255,255,255,.3)');
+  fade.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.save();
+  ctx.translate(64,0);
+  ctx.scale(1.95,1);
+  ctx.translate(-64,0);
+  ctx.fillStyle=fade;
+  ctx.fillRect(0,0,128,64);
+  ctx.restore();
+  const map=new T.CanvasTexture(canvas);
+  const patches=[[-7,-9,16,1.55],[5,-12,19,1.9],[-6,-18,23,2.4],[10,-20,22,2.7]];
+  const mist=patches.map(([x,z,width,height])=>{
+    const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({
+      map,color:0xb4bdaf,transparent:true,opacity:.22,depthWrite:false
+    }));
+    mesh.position.set(x,height*.57,z);
+    scene.add(mesh);
+    return {mesh,x};
+  });
+  return time=>{
+    for(const [i,{mesh,x}] of mist.entries()){
+      mesh.position.x=x+Math.sin(time*.23+i*1.6)*1.25;
+    }
   };
 }
 
@@ -59,17 +93,18 @@ async function start(){
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(1.45,devicePixelRatio));
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.15;
+  renderer.toneMappingExposure=1.04;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFShadowMap;
   const scene=new T.Scene();
-  scene.background=scene.environment=overcastSky();
-  scene.environmentIntensity=.75;
-  scene.fog=new T.FogExp2(0x98998b,.032);
-  scene.add(new T.HemisphereLight(0xe0e8ef,0x645344,1.49));
-  const sun=new T.DirectionalLight(0xffe6bc,2.35);
-  sun.position.set(-3.5,7,5);
+  scene.background=new T.Color(0xa6afa6);
+  scene.environment=overcastSky();
+  scene.environmentIntensity=.59;
+  scene.fog=new T.FogExp2(0xa6afa6,.055);
+  scene.add(new T.HemisphereLight(0xd2e1e9,0x5c5140,1.42));
+  const sun=new T.DirectionalLight(0xffdeb0,2.52);
+  sun.position.set(-5.4,6.2,2.9);
   sun.target.position.set(0,0,0);
   sun.castShadow=true;
   const shadowSize=innerWidth<640 ? 1024 : 2048;
@@ -104,6 +139,8 @@ async function start(){
     if(sample.y<1 || obstacles.some(box=>box.containsPoint(sample))) throw new Error('Препятствие на маршруте');
   }
   const wind=fallingLeaves(scene);
+  const mist=lowMist(scene);
+  let weatherTime=0;
   const camera=new T.PerspectiveCamera(38,1,.12,55);
   let needsFrame=true, previousTime=0, progress=0, drawn=-1, checkpoint=-1;
   function resize(){
@@ -140,7 +177,9 @@ async function start(){
     if(reducedMotion.matches && !needsFrame && drawn===progress)return;
     route.getPointAt(progress,camera.position);
     camera.lookAt(aim.set(-.13+3.8*T.MathUtils.smoothstep(progress,.55,1),1.04,.05-1.65*progress));
-    wind(now*.001,dt);
+    if(!reducedMotion.matches)weatherTime+=dt;
+    wind(weatherTime,dt);
+    mist(weatherTime);
     renderer.render(scene,camera);
     drawn=progress;
     needsFrame=false;

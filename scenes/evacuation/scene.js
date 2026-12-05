@@ -6,7 +6,7 @@ import { buildStreet } from './street.js';
 import { overcastSky } from '../surfaces.js';
 import { driftingSnow } from '../parade/square.js';
 import { addWinterStreet } from './winter.js';
-import { trackCenter, railHalfGauge, railHeadWidth, railTop, tramRideHeight, axleHalfSpacing } from './tracks.js';
+import { trackCenter, railHalfGauge, railHeadWidth, railTop, axleHalfSpacing } from './tracks.js';
 
 const stage = document.querySelector('#stage');
 const status = document.querySelector('#status');
@@ -22,23 +22,64 @@ const gaze = new T.CatmullRomCurve3([
   [1.8,1.60,-.42], [2.15,1.62,-.76]
 ].map(point=>new T.Vector3(...point)));
 
-function fitTramToRails(tram) {
+function rebuildTramRunningGear(tram) {
   tram.traverse(mesh=>{
     if(!mesh.isMesh)return;
     const geometry=mesh.geometry;
     const vertices=geometry.attributes.position;
+    if(mesh.material.name.includes('black oxide')||mesh.material.name.includes('blackened nickel')){
+      const indices=geometry.index;
+      const isOldRunningGear=index=>vertices.getY(index)<.70 &&
+        Math.abs(Math.abs(vertices.getZ(index))-1.466)<.64;
+      const kept=[];
+      for(let i=0;i<indices.count;i+=3){
+        const a=indices.getX(i), b=indices.getX(i+1), c=indices.getX(i+2);
+        if(!isOldRunningGear(a)&&!isOldRunningGear(b)&&!isOldRunningGear(c))kept.push(a,b,c);
+      }
+      geometry.setIndex(kept);
+    }
     for(let i=0;i<vertices.count;i++){
       const height=vertices.getY(i);
-      // Preserve the roof-to-wire junction while seating the wheel profiles on the rail heads.
       const body=T.MathUtils.smoothstep(height,.36,.95);
       const belowWire=1-T.MathUtils.smoothstep(height,3.32,4.32);
-      const tread=1-T.MathUtils.smoothstep(height,.05,.22);
-      vertices.setY(i,height-.30*body*belowWire-.024*tread);
+      vertices.setY(i,height-.18*body*belowWire);
     }
     vertices.needsUpdate=true;
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
   });
+
+  // Wheel profiles use the same height and gauge as the actual rail geometry.
+  const treadRadius=.365;
+  const axleHeight=railTop+treadRadius-.004;
+  const iron=new T.MeshStandardMaterial({color:0x282c2d,roughness:.72,metalness:.48});
+  const hub=new T.MeshStandardMaterial({color:0x494e4e,roughness:.67,metalness:.42});
+  const profile=[
+    [0,-.091],[.345,-.091],[.382,-.084],[.382,-.059],
+    [treadRadius,-.038],[treadRadius,0],[treadRadius,.072],[.357,.087],[.305,.098],[0,.098]
+  ];
+  const wheelShape=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),48).rotateZ(-Math.PI/2);
+  const axleShape=new T.CylinderGeometry(.076,.076,railHalfGauge*2,16).rotateZ(-Math.PI/2);
+  const hubShape=new T.CylinderGeometry(.119,.145,.055,24).rotateZ(-Math.PI/2);
+  function mount(geometry,material,x,y,z){
+    const part=new T.Mesh(geometry,material);
+    part.position.set(x,y,z);
+    part.castShadow=part.receiveShadow=true;
+    tram.add(part);
+    return part;
+  }
+  for(const z of [-axleHalfSpacing,axleHalfSpacing]){
+    mount(axleShape,iron,0,axleHeight,z);
+    mount(new T.BoxGeometry(1.47,.31,.52),iron,0,axleHeight+.18,z);
+    for(const side of [-1,1]){
+      const x=side*railHalfGauge;
+      mount(wheelShape,iron,x,axleHeight,z).rotation.y=side<0?Math.PI:0;
+      mount(hubShape,hub,x+side*.112,axleHeight,z).rotation.y=side<0?Math.PI:0;
+    }
+  }
+  for(const x of [-.61,.61]){
+    mount(new T.BoxGeometry(.18,.22,7.3),iron,x,.65,0);
+  }
 }
 
 async function start() {
@@ -80,10 +121,10 @@ async function start() {
     ['sentry',-.53,1.13,-.50],['car',2.45,.98,.89],['tram',.27,trackCenter,-Math.PI/2]
   ];
   const models = await loadModels(new URL('./models/',import.meta.url),placements.map(([name])=>name));
-  fitTramToRails(models[4]);
+  rebuildTramRunningGear(models[4]);
   for (const [index,model] of models.entries()) {
     const [,x,z,yaw]=placements[index];
-    model.position.set(x,placements[index][0]==='tram' ? tramRideHeight : 0,z);
+    model.position.set(x,0,z);
     model.rotation.y=yaw;
     scene.add(model);
     street.push(new T.Box3().setFromObject(model).expandByScalar(.50));

@@ -6,9 +6,9 @@ import {extendFront,sampleFront} from './front-geometry.js';
 import {dossierPhotos,eventPhotoIds} from './dossier-photos.js';
 import {applyTheme, study, saveStudy, loadLocalEvents, openEditor, deleteLocalEvent} from './study.js';
 import {wireAnnotations} from './annotations.js';
-import {occupationStories} from './occupation-stories.js';
+import {occupationStories} from './occupation-stories.js?v=local-images';
 import {cityStories} from './city-stories.js';
-import {createArticles, researchSources, distinctSources} from './articles.js';
+import {createArticles, researchSources, distinctSources} from './articles.js?v=local-images';
 
 applyTheme();
 const phone=document.documentElement.dataset.device==='phone';

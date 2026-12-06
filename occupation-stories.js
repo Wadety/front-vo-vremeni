@@ -76,7 +76,7 @@
       {
         "type": "photo",
         "title": "Воскресенский собор после разрушения",
-        "src": "https://735606.selcdn.ru/thumbnails/photos/5/0/8/5086033aeb77279b_500.jpg",
+        "src": "photos/5086033aeb77279b_500.jpg",
         "record": "https://russiainphoto.ru/photos/70008/",
         "caption": "Истра, декабрь 1941 года. Снимок из каталога «История России в фотографиях»."
       },
@@ -163,7 +163,7 @@
       {
         "type": "photo",
         "title": "Освобождённый Волоколамск",
-        "src": "https://735606.selcdn.ru/thumbnails/photos/1/t/r/1tr535539574180e_500.jpg",
+        "src": "photos/1tr535539574180e_500.jpg",
         "record": "https://russiainphoto.ru/photos/41347/",
         "caption": "Иван Шагин, МАММ / МДФ. В фотокаталоге указан интервал с декабря 1941-го по декабрь 1944-го."
       }
@@ -342,7 +342,7 @@
       {
         "type": "photo",
         "title": "Улица Салтыкова-Щедрина в 1942 году",
-        "src": "https://historyrussia.org/images/Region/Kaluga/30122020/30122020_2_7.jpg",
+        "src": "photos/30122020_2_7.jpg",
         "record": "https://www.historyrussia.org/sobytiya/30-dekabrya-1941-g-kaluga-byla-osvobozhdena-ot-fashistov.html",
         "caption": "Разрушения на жилой улице Калуги. Фотоподборка Российского исторического общества."
       },

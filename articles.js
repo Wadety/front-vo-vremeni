@@ -1,6 +1,6 @@
 import {articleAdditions, researchSources as originalSources} from './article-records.js';
 import {additionalSources, eventResearch} from './article-research.js';
-import {articleMedia, articleScans} from './article-media.js';
+import {articleMedia, articleScans} from './article-media.js?v=local-images';
 import {cityStories} from './city-stories.js';
 import {fileUrl} from './study.js';
 
@@ -41,7 +41,7 @@ export function createArticles({escape, longDate, renderPhoto, renderSources, ph
       const translation=item.translation?link(item.translation,item.translationLabel||'Читать архивный перевод'):'';
       return '<figure class="evidence-media"><strong>'+text(item.title)+'</strong>'+stack+notes+translation+caption+'</figure>';
     }
-    if(item.type==='photo')return `<figure class="evidence-media"><a href="${text(item.record)}" target="_blank" rel="noopener noreferrer">${image}</a><figcaption><strong>${text(item.title)}</strong></figcaption>${caption}</figure>`;
+    if(item.type==='photo')return `<figure class="evidence-media"><a href="${text(item.src)}" target="_blank" rel="noopener noreferrer">${image}</a><figcaption><strong>${text(item.title)}</strong></figcaption>${caption}</figure>`;
     if(item.type==='film'||item.type==='audio-record')return `<figure class="evidence-media"><strong>${text(item.title)}</strong><figcaption>${text(item.caption)} ${link(item.record,item.linkLabel||'Смотреть фильм в киноархиве')}</figcaption></figure>`;
     const player=item.type==='video'?'<video controls playsinline preload="none"':'<audio controls preload="none"';
     const transcript = item.transcript?.length ? '<div class="evidence-notes"><h4>Сокращённая речь</h4>'+paragraphs(item.transcript)+'</div>' : '';
